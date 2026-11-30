@@ -8,6 +8,11 @@ class Piece(ABC):
         :param color: Barva figurky ('white' nebo 'black').
         :param position: Aktuální pozice na šachovnici jako tuple (row, col).
         """
+        
+        if color not in ["white", "black"]:
+            raise ValueError("Barva musí být 'white' nebo 'black'.")
+        if not self.is_position_on_board(position):
+            raise ValueError("Pozice musí být na šachovnici (1-8, 1-8).")
         self.__color = color
         self.__position = position
 
@@ -19,10 +24,8 @@ class Piece(ABC):
         
         :return: Seznam možných pozic [(row, col), ...].
         """
-        if self.color not in ["white", "black"]:
-            raise ValueError("Barva musí být 'white' nebo 'black'.")
-        if not self.is_position_on_board(self.position):
-            raise ValueError("Pozice musí být na šachovnici (1-8, 1-8).")
+        
+        return []
 
     @staticmethod
     def is_position_on_board(position):
@@ -37,8 +40,10 @@ class Piece(ABC):
         return self.__position
 
     @position.setter
-    def position(self, new_postion):
-        self.__position = new_postion
+    def position(self, new_position):
+        if not self.is_position_on_board(new_position):
+                    raise ValueError("Pozice musí být na šachovnici (1-8, 1-8).")
+        self.__position = new_position
 
     def __str__(self):
         return f'Piece({self.color}) at position {self.position}'
@@ -49,18 +54,27 @@ class Pawn(Piece):
         super().__init__(color, position)
     
     def possible_moves(self):
-        if self.color == "white" and self.position[0] < 8:
-            return [(self.position[0] + 1, self.position[1])]
-        elif self.color == "black" and self.position[0] > 1:
-            return [(self.position[0] - 1, self.position[1])]
+        final_moves = []
 
-        
-        
-        return self.position[0] == 2 \
-         and self.position[0] + 2 == self.new_position[0] \
-            and (self.position[0] + 1 , self.new_position[1]) not in self.possible_moves()
-        
-    
+        # if self.color == "white" and self.position[0] == 2:
+        #     new_position = (self.position[0] + 2, self.position[1])
+        #     if self.is_position_on_board(new_position):
+        #         final_moves.append(new_position)
+        # if self.color == "black" and self.position[0] == 7:
+        #     new_position = (self.position[0] - 2, self.position[1])
+        #     if self.is_position_on_board(new_position):
+        #         final_moves.append(new_position)
+
+        if self.color == "white":
+            new_position = (self.position[0] + 1, self.position[1])
+            if self.is_position_on_board(new_position):
+                final_moves.append(new_position)
+        elif self.color == "black":
+            new_position = (self.position[0] - 1, self.position[1])
+            if self.is_position_on_board(new_position):
+                final_moves.append(new_position)
+        return final_moves
+
     def __str__(self):
         return f'Pawn({self.color}) at position {self.position}'
 
@@ -91,23 +105,92 @@ class Knight(Piece):
 
 #слон
 class Bishop(Piece):
-    pass
+    def possible_moves(self):
+        row, col = self.position
+        final_moves = []
+
+        for i in range(1, 8):
+            if self.is_position_on_board((row + i, col + i)):
+                final_moves.append((row + i, col + i))
+            if self.is_position_on_board((row + i, col - i)):
+                final_moves.append((row + i, col - i))
+            if self.is_position_on_board((row - i, col + i)):
+                final_moves.append((row - i, col + i))
+            if self.is_position_on_board((row - i, col - i)):
+                final_moves.append((row - i, col - i))
+
+        return final_moves
+    
+    def __str__(self):
+            return f'Bishop({self.color}) at position {self.position}'
 
 #ладья
 class Rook(Piece):
-    pass
+    def possible_moves(self):
+        row, col = self.position
+        final_moves = []
+
+        for i in range(1, 9):
+            if i != row:
+                final_moves.append((i, col))
+            if i != col:
+                final_moves.append((row, i))
+
+        return final_moves
+    def __str__(self):
+            return f'Rook({self.color}) at position {self.position}'
 
 #ферзь
 class Queen(Piece):
-    pass
+    def possible_moves(self):
+        rook_moves = Rook(self.color, self.position).possible_moves()
+        bishop_moves = Bishop(self.color, self.position).possible_moves()
+        return rook_moves + bishop_moves
+    def __str__(self):
+            return f'Queen({self.color}) at position {self.position}'
 
 #король
 class King(Piece):
-    pass
+    def possible_moves(self):
+        row, col = self.position
+        final_moves = []
 
+        for i in range(-1, 2):
+            for j in range(-1, 2):
+                if i == 0 and j == 0:
+                    continue
+                new_position = (row + i, col + j)
+                if self.is_position_on_board(new_position):
+                    final_moves.append(new_position)
 
+        return final_moves
+    def __str__(self):
+            return f'King({self.color}) at position {self.position}'
+    
 if __name__ == "__main__":
-    #piece = Knight("black", (1, 2))
-    piece = Pawn("white", (1, 1))
+    piece = Knight("black", (1, 2))
     print(piece)
     print(piece.possible_moves())
+    # piece = Pawn("white", (1, 1))
+    # print(piece)
+    # print(piece.possible_moves())
+    # pieces = [
+    #     Pawn("white", (1, 1)),
+    #     Pawn("black", (8, 8)),
+    #     Knight("white", (1, 1)),
+    #     Bishop("black", (4, 4)),
+    #     Rook("white", (4, 4)),
+    #     Queen("black", (4, 4)),
+    #     King("white", (1, 1))
+    # ]
+
+    # for piece in pieces:
+    #     print(piece)
+    #     print(piece.possible_moves())
+    #     print()
+    # pawn = Pawn("white", (2, 1))
+
+    # pawn.position = (3, 1)
+    # print(pawn.position)
+
+    # pawn.position = (9, 1)
